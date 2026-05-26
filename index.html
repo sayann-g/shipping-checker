@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipping Order Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* Google Sans via local() — present on all Google/Android devices; falls back to Nunito */
+@font-face{font-family:'Google Sans';src:local('Google Sans'),local('GoogleSans');font-weight:400 700;font-style:normal;}
+
+:root{
+  --f:'Google Sans','Nunito',system-ui,sans-serif;
+  --fm:'Roboto Mono','Courier New',monospace;
+  --bg:#f1f3f4;--sur:#fff;--sur2:#f8f9fa;--sur3:#f1f3f4;
+  --bd:#dadce0;--bd2:#c4c7cd;
+  --t1:#202124;--t2:#3c4043;--t3:#6b7280;
+  --blue:#1a73e8;--blue-s:#e8f0fe;--blue-b:#1557b0;
+  --green:#137333;--green-s:#e6f4ea;
+  --red:#c5221f;--red-s:#fce8e6;
+  --amber:#b06000;--amber-s:#fef7e0;
+  --row-ok:#e6f4ea;--row-ok-b:#34a853;
+  --row-err:#fce8e6;--row-err-b:#ea4335;
+  --chip:#f1f3f4;
+  --sh1:0 1px 2px rgba(60,64,67,.15),0 2px 6px rgba(60,64,67,.10);
+  --sh2:0 8px 40px rgba(60,64,67,.22),0 2px 8px rgba(60,64,67,.14);
+  --mo:rgba(32,33,36,.55);
+}
+[data-theme=dark]{
+  --bg:#1a1c1e;--sur:#28292c;--sur2:#303134;--sur3:#3c3f43;
+  --bd:#3c3f43;--bd2:#5f6368;
+  --t1:#e8eaed;--t2:#bdc1c6;--t3:#9aa0a6;
+  --blue:#8ab4f8;--blue-s:#1e3a5f;--blue-b:#aecbfa;
+  --green:#81c995;--green-s:#1e3a29;
+  --red:#f28b82;--red-s:#3c1f1e;
+  --amber:#fdd663;--amber-s:#3a2e00;
+  --row-ok:#1e3a29;--row-ok-b:#81c995;
+  --row-err:#3c1f1e;--row-err-b:#f28b82;
+  --chip:#3c3f43;
+  --sh1:0 1px 3px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.3);
+  --sh2:0 8px 40px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+  --mo:rgba(0,0,0,.7);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--f);background:var(--bg);color:var(--t1);min-height:100vh;font-size:13.5px;font-weight:500;line-height:1.5;transition:background .2s,color .2s;}
+
+/* ── TOPBAR ─────────────────────────────────────────── */
+.topbar{background:var(--sur);border-bottom:1px solid var(--bd);height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:300;box-shadow:var(--sh1);transition:background .2s;overflow:visible;}
+.tb-brand{display:flex;align-items:center;gap:10px;}
+.tb-logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#1a73e8,#1557b0);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tb-logo svg{color:#fff;}
+.tb-title{font-size:15px;font-weight:800;color:var(--t1);letter-spacing:-.01em;}
+
+.tb-designed{font-size:12px;color:var(--t2);font-weight:500;margin-top:2px;font-style:italic;}
+.tb-right{display:flex;align-items:center;gap:6px;}
+.btn-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;background:transparent;color:var(--t2);cursor:pointer;transition:background .15s;}
+.btn-icon:hover{background:var(--sur3);}
+.btn-sm{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--sur);font-family:var(--f);font-size:12.5px;font-weight:600;color:var(--t2);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-sm:hover{border-color:var(--bd2);color:var(--t1);}
+.btn-sm.blue{border-color:var(--blue);color:var(--blue);background:var(--blue-s);}
+.btn-sm.blue:hover{background:var(--blue);color:#fff;}
+
+/* ── UPLOAD ─────────────────────────────────────────── */
+#upload-screen{min-height:calc(100vh - 58px);display:flex;align-items:center;justify-content:center;padding:40px 20px;}
+.up-wrap{max-width:440px;width:100%;display:flex;flex-direction:column;gap:20px;align-items:center;}
+.up-head{text-align:center;}
+.up-head h1{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:7px;}
+.up-head p{font-size:13.5px;color:var(--t2);line-height:1.6;}
+.drop-zone{width:100%;background:var(--sur);border:2px dashed var(--bd2);border-radius:14px;padding:44px 28px;text-align:center;cursor:pointer;transition:border-color .18s,background .18s,transform .15s;}
+.drop-zone:hover,.drop-zone.over{border-color:var(--blue);background:var(--blue-s);transform:translateY(-2px);}
+.drop-ic{width:48px;height:48px;background:var(--blue-s);border:1px solid rgba(26,115,232,.25);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.drop-ic svg{color:var(--blue);}
+.drop-zone h3{font-size:15px;font-weight:700;margin-bottom:5px;}
+.drop-zone p{font-size:13px;color:var(--t2);margin-bottom:16px;}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;border:none;padding:9px 20px;border-radius:7px;font-family:var(--f);font-size:13.5px;font-weight:700;cursor:pointer;transition:background .15s;}
+.btn-primary:hover{background:var(--blue-b);}
+.drop-hint{font-size:11.5px;color:var(--t3);margin-top:10px;}
+#file-input{display:none;}
+
+/* ── DASHBOARD ──────────────────────────────────────── */
+#dashboard{display:none;}
+.main{padding:12px 16px 48px;}
+
+/* Stats row */
+.stats-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.sc{flex:1;min-width:95px;background:var(--sur);border:1px solid var(--bd);border-radius:10px;padding:10px 13px;position:relative;overflow:hidden;box-shadow:var(--sh1);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--bar);}
+.sc.c1{--bar:linear-gradient(90deg,#1a73e8,#1557b0);}
+.sc.c2{--bar:linear-gradient(90deg,#137333,#0d652d);}
+.sc.c3{--bar:linear-gradient(90deg,#b06000,#795002);}
+.sc.c4{--bar:linear-gradient(90deg,#0891b2,#0e7490);}
+.sc-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-bottom:2px;white-space:nowrap;}
+.sc-val{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.c-blue{color:var(--blue);} .c-green{color:var(--green);} .c-amber{color:var(--amber);} .c-cyan{color:#0891b2;}
+
+/* ── UNIFIED TOOLBAR (single row) ──────────────────── */
+.toolbar{background:var(--sur);border:1px solid var(--bd);border-radius:10px;padding:0 10px;margin-bottom:10px;display:flex;align-items:center;gap:0;height:44px;box-shadow:var(--sh1);overflow:visible;}
+.tb-search-area{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:200px;max-width:280px;padding:0 6px;}
+.tb-icon{color:var(--t3);flex-shrink:0;}
+.tb-input{border:none;background:transparent;font-family:var(--f);font-size:13px;color:var(--t1);outline:none;width:100%;min-width:0;}
+.tb-input::placeholder{color:var(--t3);}
+.tb-res{font-size:12px;color:var(--t2);white-space:nowrap;padding:0 8px;flex-shrink:0;}
+.tb-res strong{color:var(--t1);font-weight:700;}
+.tb-div{width:1px;background:var(--bd);align-self:stretch;flex-shrink:0;margin:6px 0;}
+/* Status pills */
+.spills{display:flex;gap:3px;align-items:center;padding:0 8px;flex-shrink:0;}
+.sp{padding:3px 9px;border:1px solid var(--bd);border-radius:20px;font-family:var(--f);font-size:11.5px;font-weight:600;background:var(--sur2);color:var(--t2);cursor:pointer;transition:all .13s;white-space:nowrap;}
+.sp.sa{background:var(--t1);border-color:var(--t1);color:var(--sur);}
+.sp.sr{background:var(--green-s);border-color:rgba(19,115,51,.3);color:var(--green);}
+.sp.sp2{background:var(--amber-s);border-color:rgba(176,96,0,.3);color:var(--amber);}
+/* Compact filter fields */
+.fi-c{height:28px;padding:0 7px;border:1px solid var(--bd);border-radius:5px;font-family:var(--f);font-size:12px;background:var(--sur2);color:var(--t1);outline:none;transition:border-color .14s;width:120px;appearance:none;-webkit-appearance:none;}
+.fi-c:focus{border-color:var(--blue);background:var(--sur);}
+.fi-date{height:28px;padding:0 7px;border:1px solid var(--bd);border-radius:5px;font-family:var(--f);font-size:12px;background:var(--sur2);color:var(--t1);outline:none;transition:border-color .14s;width:110px;}
+.fi-date:focus{border-color:var(--blue);background:var(--sur);}
+.sw-c{position:relative;} .sw-c::after{content:'';position:absolute;right:6px;top:50%;transform:translateY(-50%);border:3px solid transparent;border-top-color:var(--t3);margin-top:2px;pointer-events:none;}
+/* Agent multiselect */
+.ms-wrap{position:relative;}
+.ms-btn{height:28px;padding:0 20px 0 7px;border:1px solid var(--bd);border-radius:5px;font-family:var(--f);font-size:12px;background:var(--sur2);color:var(--t1);cursor:pointer;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .14s;width:120px;position:relative;}
+.ms-btn::after{content:'';position:absolute;right:6px;top:50%;transform:translateY(-50%);border:3px solid transparent;border-top-color:var(--t3);margin-top:2px;}
+.ms-btn.open{border-color:var(--blue);background:var(--sur);}
+.ms-dd{position:absolute;top:calc(100% + 4px);left:0;min-width:220px;z-index:9999;background:var(--sur);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--sh2);max-height:260px;overflow-y:auto;display:none;padding:0;}
+.ms-dd.open{display:block;}
+.ms-dd-search{padding:8px 10px 6px;border-bottom:1px solid var(--bd);flex-shrink:0;}
+.ms-dd-search input{width:100%;height:28px;padding:0 8px;border:1px solid var(--bd);border-radius:5px;font-family:var(--f);font-size:12.5px;background:var(--sur2);color:var(--t1);outline:none;}
+.ms-dd-search input:focus{border-color:var(--blue);}
+.ms-dd-list{max-height:200px;overflow-y:auto;padding:3px 0;}
+.ms-item{display:flex;align-items:center;gap:8px;padding:6px 11px;cursor:pointer;font-size:13px;color:var(--t1);transition:background .1s;}
+.ms-item:hover{background:var(--sur3);}
+.ms-cb{width:14px;height:14px;border:2px solid var(--bd2);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .14s;}
+.ms-item.sel .ms-cb{background:var(--blue);border-color:var(--blue);}
+.ms-item.sel .ms-cb::after{content:'';display:block;width:8px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);}
+.btn-clr{height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:5px;font-family:var(--f);font-size:12px;font-weight:600;background:var(--sur);color:var(--t2);cursor:pointer;transition:all .14s;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;}
+.btn-clr:hover{border-color:var(--bd2);color:var(--t1);}
+.btn-clr.on{border-color:var(--blue);color:var(--blue);background:var(--blue-s);}
+.tb-filters{display:flex;align-items:center;gap:5px;padding:0 8px;flex-shrink:0;}
+
+/* ── TABLE ──────────────────────────────────────────── */
+.tcard{background:var(--sur);border:1px solid var(--bd);border-radius:10px;overflow:hidden;box-shadow:var(--sh1);}
+.tscroll{overflow-x:auto;max-height:calc(100vh - 220px);overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead{position:sticky;top:0;z-index:10;}
+th{padding:9px 11px;text-align:left;font-family:var(--f);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--t2);white-space:nowrap;border-bottom:2px solid var(--bd);background:var(--sur2);}
+tbody tr{border-bottom:1px solid var(--bd);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--sur2);}
+tbody tr.ok{background:var(--row-ok)!important;}
+tbody tr.err{background:var(--row-err)!important;}
+td{padding:9px 11px;vertical-align:top;}
+.cn{font-size:12.5px;font-weight:600;color:var(--t2);white-space:nowrap;}
+.date-d{font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--t1);}
+.date-t{font-size:11.5px;font-weight:500;color:var(--t2);margin-top:1px;}
+/* Zendesk link */
+.zd-link{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:var(--blue-s);border:1px solid rgba(26,115,232,.25);border-radius:5px;font-family:var(--fm);font-size:12px;font-weight:600;color:var(--blue);text-decoration:none;white-space:nowrap;transition:all .13s;}
+.zd-link:hover{background:var(--blue);color:#fff;}
+.sbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap;}
+.sbr{background:var(--green-s);border:1px solid rgba(19,115,51,.2);color:var(--green);}
+.sbp{background:var(--amber-s);border:1px solid rgba(176,96,0,.2);color:var(--amber);}
+.sdot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.co-badge{display:inline-block;background:var(--blue-s);border:1px solid rgba(26,115,232,.2);color:var(--blue);border-radius:4px;padding:2px 6px;font-size:11px;font-weight:700;white-space:nowrap;}
+.ag-name{font-size:12.5px;font-weight:600;color:var(--t1);margin-top:3px;white-space:nowrap;}
+.cust-name{font-size:13px;font-weight:700;white-space:nowrap;color:var(--t1);}
+.cust-email{font-size:11.5px;font-weight:500;color:var(--t2);margin-top:1px;}
+.cust-addr{font-size:12.5px;font-weight:500;color:var(--t1);margin-top:4px;line-height:1.45;max-width:210px;}
+.dev-list{display:flex;flex-wrap:wrap;gap:3px;max-width:185px;}
+.dev-chip{display:inline-flex;align-items:center;gap:3px;background:var(--chip);border:1px solid var(--bd);border-radius:4px;padding:3px 7px;font-size:12px;font-weight:600;line-height:1.4;color:var(--t1);}
+.dq{font-weight:800;color:var(--blue);}
+/* Notes expand/collapse */
+.notes-wrap{width:240px;cursor:default;}
+.notes-short{font-size:12.5px;font-weight:500;color:var(--t1);line-height:1.5;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.notes-tooltip{display:none;position:fixed;z-index:99999;background:var(--sur);border:1px solid var(--bd2);border-radius:10px;box-shadow:0 8px 32px rgba(60,64,67,.25),0 2px 8px rgba(60,64,67,.15);padding:12px 15px;max-width:380px;font-size:13px;font-weight:500;color:var(--t1);line-height:1.6;white-space:pre-wrap;word-break:break-word;pointer-events:none;}
+/* Check buttons */
+.ck-btns{display:flex;gap:4px;margin-top:2px;}
+.ck-btn{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:4px;font-family:var(--f);font-size:12px;font-weight:600;border:1px solid var(--bd);background:var(--sur2);color:var(--t2);cursor:pointer;transition:all .13s;}
+.ck-btn.ok{background:var(--green-s);border-color:rgba(19,115,51,.3);color:var(--green);}
+.ck-btn.bad{background:var(--red-s);border-color:rgba(197,34,31,.3);color:var(--red);}
+.ck-btn.ok.active{outline:2px solid var(--green);}
+.ck-btn.bad.active{outline:2px solid var(--red);}
+td.notes-td{min-width:240px;width:240px;}
+.empty{text-align:center;padding:52px 20px;color:var(--t3);}
+.empty svg{opacity:.3;margin-bottom:10px;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--sur2);}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px;}
+
+/* ── SUMMARY MODAL ──────────────────────────────────── */
+.modal-over{position:fixed;inset:0;background:var(--mo);z-index:500;display:flex;align-items:center;justify-content:center;padding:14px;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-over.open{opacity:1;pointer-events:all;}
+.modal{background:var(--sur);border-radius:14px;width:100%;max-width:980px;max-height:92vh;display:flex;flex-direction:column;box-shadow:var(--sh2);transform:translateY(8px);transition:transform .2s;}
+.modal-over.open .modal{transform:translateY(0);}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 13px;border-bottom:1px solid var(--bd);flex-shrink:0;}
+.modal-head-left{display:flex;align-items:center;gap:10px;}
+.modal-head h2{font-size:17px;font-weight:800;letter-spacing:-.01em;}
+.btn-copy-all{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;border:1px solid var(--blue);background:var(--blue-s);font-family:var(--f);font-size:13px;font-weight:700;color:var(--blue);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-copy-all:hover{background:var(--blue);color:#fff;}
+.btn-copy-all.copied{background:var(--green-s);border-color:rgba(19,115,51,.3);color:var(--green);}
+.modal-body{padding:18px 22px;overflow-y:auto;flex:1;}
+.modal-foot{padding:11px 22px 15px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;flex-shrink:0;}
+/* Summary stats — 6 cols */
+.sum-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sum-title-row h3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--t2);}
+.sum-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px;}
+@media(max-width:700px){.sum-stats{grid-template-columns:repeat(3,1fr);}}
+.ss{background:var(--sur2);border:1px solid var(--bd);border-radius:9px;padding:11px 13px;}
+.ss-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-bottom:3px;}
+.ss-val{font-size:20px;font-weight:800;letter-spacing:-.02em;}
+/* Sections */
+.sum-sect{margin-bottom:18px;}
+.sum-sect-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--bd);}
+.sum-sect-head h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:6px;}
+.sum-sect-head h3.ok-h{color:var(--green);} .sum-sect-head h3.err-h{color:var(--red);} .sum-sect-head h3.neu-h{color:var(--t2);}
+.sect-copy-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:5px;font-family:var(--f);font-size:12px;font-weight:700;border:1px solid var(--bd);background:var(--sur2);color:var(--t2);cursor:pointer;transition:all .13s;flex-shrink:0;}
+.sect-copy-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-s);}
+.sect-copy-btn.copied{background:var(--green-s);border-color:rgba(19,115,51,.3);color:var(--green);}
+.sum-item{background:var(--sur2);border:1px solid var(--bd);border-radius:8px;padding:11px 13px;margin-bottom:7px;font-size:13px;}
+.sum-item.ok-i{border-left:3px solid var(--row-ok-b);}
+.sum-item.err-i{border-left:3px solid var(--row-err-b);}
+.sum-item.neu-i{border-left:3px solid var(--bd2);}
+.si-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px;align-items:center;}
+.si-tag{font-family:var(--fm);font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-s);padding:2px 6px;border-radius:4px;}
+.si-name{font-weight:800;font-size:13.5px;}
+.si-addr{font-size:12px;color:var(--t2);margin-top:3px;line-height:1.5;}
+.si-devs{font-size:12px;color:var(--t2);margin-top:2px;}
+.si-flag{font-size:12px;font-weight:700;margin-top:4px;color:var(--red);}
+.sum-none{font-size:13px;color:var(--t3);font-style:italic;padding:6px 0;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/>
+        <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="tb-title">Shipping Order Checker</div>
+      <div class="tb-designed">Designed by Sayan Ghosh</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <button class="btn-sm blue" id="btn-summary" onclick="openSummary()" style="display:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Final Summary
+    </button>
+    <button class="btn-sm" id="btn-newfile" onclick="resetTool()" style="display:none">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.08"/></svg>
+      Load New File
+    </button>
+    <button class="btn-sm" id="btn-mobile" onclick="openMobileView()" style="display:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      Mobile View
+    </button>
+    <button class="btn-icon" onclick="toggleTheme()" title="Toggle theme">
+      <svg id="ico-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg id="ico-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- UPLOAD -->
+<div id="upload-screen">
+  <div class="up-wrap">
+    <div class="up-head">
+      <h1>Upload Shipping Export</h1>
+      <p>Upload your CSV or Excel file to view, filter and cross-check all orders against Zendesk tickets.</p>
+    </div>
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <h3>Drop your file here</h3>
+      <p>Drag and drop or click to browse</p>
+      <button class="btn-primary" id="browse-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Browse File
+      </button>
+      <p class="drop-hint">Supports .csv and .xlsx files</p>
+    </div>
+  </div>
+  <input type="file" id="file-input" accept=".csv,.xlsx,.xls">
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="main">
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="sc c1"><div class="sc-lbl">Total Orders</div><div class="sc-val c-blue" id="s-total">—</div></div>
+      <div class="sc c2"><div class="sc-lbl">Reviewed</div><div class="sc-val c-green" id="s-rev">—</div></div>
+      <div class="sc c3"><div class="sc-lbl">Pending</div><div class="sc-val c-amber" id="s-pend">—</div></div>
+      <div class="sc c4" id="sc-filtered" style="display:none"><div class="sc-lbl">Orders to be Reviewed</div><div class="sc-val c-cyan" id="s-filtered">—</div></div>
+    </div>
+
+    <!-- Unified Toolbar: search | count | divider | status | company | agent | date-from | date-to | clear -->
+    <div class="toolbar">
+      <!-- Search -->
+      <div class="tb-search-area">
+        <svg class="tb-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="tb-input" type="text" id="f-search" placeholder="Search name, ticket, address, device…">
+      </div>
+      <!-- Result count -->
+      <div class="tb-res" id="res-txt"></div>
+      <div class="tb-div"></div>
+      <!-- Status -->
+      <div class="spills">
+        <button class="sp sa" data-s="all">All</button>
+        <button class="sp" data-s="Reviewed">Reviewed</button>
+        <button class="sp" data-s="Pending">Pending</button>
+      </div>
+      <div class="tb-div"></div>
+      <!-- Filters -->
+      <div class="tb-filters">
+        <div class="sw-c"><select class="fi-c" id="f-company"><option value="">All Companies</option></select></div>
+        <div class="ms-wrap" id="ms-wrap">
+          <div class="ms-btn" id="ms-btn" onclick="toggleMs()">All Agents</div>
+          <div class="ms-dd" id="ms-dd"></div>
+        </div>
+        <input class="fi-date" type="date" id="f-from" title="Date from">
+        <input class="fi-date" type="date" id="f-to" title="Date to">
+        <button class="btn-clr" id="btn-clr" onclick="clearFilters()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="tcard">
+      <div class="tscroll">
+        <table>
+          <thead><tr>
+            <th>SI</th><th>Ticket</th><th>Date</th><th>Company / Agent</th><th>Status</th>
+            <th>Customer &amp; Address</th><th>Address ✓</th><th>Devices</th><th>Qty ✓</th><th>Ship Method</th><th>Notes</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty-msg" style="display:none">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <div>No orders match your current filters.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY MODAL -->
+<div class="modal-over" id="modal-over" onclick="if(event.target===this)closeSummary()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <h2>Final Summary</h2>
+        <button class="btn-copy-all" id="btn-copy-all" onclick="copySect('summary')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy All
+        </button>
+      </div>
+      <button class="btn-icon" onclick="closeSummary()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn-sm" onclick="closeSummary()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE VIEW — opens as a new tab/window -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const ZD='https://tracksupport.zendesk.com/agent/tickets/';
+let allOrders=[],activeStatus='all',selectedAgents=new Set(),checks={},_sd=null,_agents=[];
+
+/* ── THEME ──────────────────────────────────────────── */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('ico-sun').style.display=t==='dark'?'block':'none';
+  document.getElementById('ico-moon').style.display=t==='light'?'block':'none';
+  localStorage.setItem('sc-theme',t);
+}
+function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');}
+(function(){const s=localStorage.getItem('sc-theme')||(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');applyTheme(s);})();
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{if(!localStorage.getItem('sc-theme'))applyTheme(e.matches?'dark':'light');});
+
+/* ── UPLOAD ─────────────────────────────────────────── */
+const fi=document.getElementById('file-input'),dz=document.getElementById('drop-zone');
+document.getElementById('browse-btn').addEventListener('click',e=>{e.stopPropagation();fi.click();});
+fi.addEventListener('change',function(){if(this.files[0])processFile(this.files[0]);});
+dz.addEventListener('click',function(e){if(e.target===this||['H3','P'].includes(e.target.tagName))fi.click();});
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);});
+
+function processFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      if(ext==='csv'){allOrders=parseCSV(e.target.result);}
+      else if(['xlsx','xls'].includes(ext)){
+        const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        allOrders=XLSX.utils.sheet_to_json(ws,{defval:''}).map(r=>{const o={};Object.keys(r).forEach(k=>o[k.trim()]=String(r[k]).trim());return o;});
+      }else{alert('Upload a .csv or .xlsx file.');return;}
+      checks={};bootDash();
+    }catch(err){alert('Error reading file: '+err.message);}
+  };
+  if(ext==='csv')reader.readAsText(file);else reader.readAsArrayBuffer(file);
+}
+function parseCSV(text){
+  const lines=text.split('\n'),headers=csvLine(lines[0]),rows=[];
+  for(let i=1;i<lines.length;i++){const line=lines[i].trim();if(!line)continue;const vals=csvLine(line);const row={};headers.forEach((h,j)=>{row[h.trim()]=(vals[j]||'').trim();});rows.push(row);}
+  return rows;
+}
+function csvLine(line){
+  const out=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&!inQ){inQ=true;continue;}if(c==='"'&&inQ&&line[i+1]==='"'){cur+='"';i++;continue;}if(c==='"'&&inQ){inQ=false;continue;}if(c===','&&!inQ){out.push(cur);cur='';continue;}cur+=c;}
+  out.push(cur);return out;
+}
+
+/* ── PARSERS ────────────────────────────────────────── */
+function parseOwner(s){if(!s)return{company:'—',agent:'—'};const i=s.indexOf(' - ');return i!==-1?{company:s.slice(0,i).trim(),agent:s.slice(i+3).trim()}:{company:s.trim(),agent:'—'};}
+function ticketNum(s){var t=(s||'').trim();var m=t.match(/#\s*(\d+)/);if(m)return m[1];var m2=t.match(/\b(\d{6,})\b/);return m2?m2[1]:null;}
+function parseDevs(s){if(!s)return[];return s.split(',').map(x=>x.trim()).filter(Boolean).map(p=>{const m=p.match(/^(.+?)\s*-\s*(\d+)/);return m?{name:m[1].trim(),qty:m[2]}:{name:p,qty:null};});}
+function parseDate(s){if(!s)return null;var m=s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(!m)return null;return new Date(Date.UTC(+m[3],+m[1]-1,+m[2],12));}
+function rid(o){return(o['Sl No.']||'')+':'+(o['Ticket']||'')+':'+(o['Name']||'');}
+
+/* ── MULTISELECT ────────────────────────────────────── */
+let msOpen=false;
+function toggleMs(){
+  msOpen=!msOpen;
+  document.getElementById('ms-btn').classList.toggle('open',msOpen);
+  document.getElementById('ms-dd').classList.toggle('open',msOpen);
+  if(msOpen){
+    renderAgentDd(_agents,'');
+    setTimeout(function(){var inp=document.getElementById('ms-dd-input');if(inp)inp.focus();},50);
+  }
+}
+document.addEventListener('click',e=>{if(msOpen&&!document.getElementById('ms-wrap').contains(e.target)){msOpen=false;document.getElementById('ms-btn').classList.remove('open');document.getElementById('ms-dd').classList.remove('open');}});
+function buildAgents(agents){
+  _agents=agents;
+  renderAgentDd(agents,'');
+}
+function renderAgentDd(agents,filter){
+  var dd=document.getElementById('ms-dd');
+  dd.innerHTML='';
+  // Search box
+  var searchDiv=document.createElement('div');
+  searchDiv.className='ms-dd-search';
+  searchDiv.innerHTML='<input type="text" placeholder="Search agent…" id="ms-dd-input" autocomplete="off">';
+  dd.appendChild(searchDiv);
+  // List
+  var listDiv=document.createElement('div');
+  listDiv.className='ms-dd-list';
+  dd.appendChild(listDiv);
+  var filtered=filter?agents.filter(function(a){return a.toLowerCase().indexOf(filter.toLowerCase())!==-1;}):agents;
+  filtered.forEach(function(a){
+    var el=document.createElement('div');
+    el.className='ms-item'+(selectedAgents.has(a)?' sel':'');
+    el.dataset.a=a;
+    el.innerHTML='<div class="ms-cb"></div><span>'+esc(a)+'</span>';
+    el.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      if(selectedAgents.has(a)){selectedAgents.delete(a);el.classList.remove('sel');}
+      else{selectedAgents.add(a);el.classList.add('sel');}
+      updateMsBtn();
+      applyFilters();
+    });
+    listDiv.appendChild(el);
+  });
+  if(!filtered.length){
+    var empty=document.createElement('div');
+    empty.style.cssText='padding:10px 12px;font-size:12px;color:var(--t3);font-style:italic;';
+    empty.textContent='No agents found';
+    listDiv.appendChild(empty);
+  }
+  var inp=document.getElementById('ms-dd-input');
+  if(inp){
+    inp.value=filter||'';
+    if(!inp._bound){
+      inp._bound=true;
+      inp.addEventListener('input',function(ev){
+        ev.stopPropagation();
+        var q=this.value.toLowerCase();
+        var list=document.querySelector('.ms-dd-list');
+        if(!list)return;
+        var anyVis=false;
+        list.querySelectorAll('.ms-item').forEach(function(el){
+          var show=!q||el.dataset.a.toLowerCase().includes(q);
+          el.style.display=show?'':'none';
+          if(show)anyVis=true;
+        });
+        var noRes=list.querySelector('.ms-no-res');
+        if(!anyVis){
+          if(!noRes){var nr=document.createElement('div');nr.className='ms-no-res';nr.style.cssText='padding:10px 12px;font-size:12px;color:var(--t3);font-style:italic;';nr.textContent='No agents found';list.appendChild(nr);}
+        }else{if(noRes)noRes.remove();}
+      });
+      inp.addEventListener('click',function(ev){ev.stopPropagation();});
+      inp.addEventListener('keydown',function(ev){ev.stopPropagation();});
+    }
+  }
+}
+function updateMsBtn(){const b=document.getElementById('ms-btn');b.textContent=selectedAgents.size===0?'All Agents':selectedAgents.size===1?[...selectedAgents][0]:selectedAgents.size+' Agents';}
+
+/* ── BOOT ───────────────────────────────────────────── */
+function bootDash(){
+  const companies=[...new Set(allOrders.map(o=>parseOwner(o['Owner - CreatedBy']).company))].sort();
+  const agents=[...new Set(allOrders.map(o=>parseOwner(o['Owner - CreatedBy']).agent))].filter(a=>a!=='—').sort();
+  const fc=document.getElementById('f-company');
+  fc.innerHTML='<option value="">All Companies</option>'+companies.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  selectedAgents=new Set();buildAgents(agents);
+  const rev=allOrders.filter(o=>(o['Status']||'').toLowerCase()==='reviewed').length;
+  const pend=allOrders.filter(o=>(o['Status']||'').toLowerCase()==='pending').length;
+  document.getElementById('s-total').textContent=allOrders.length;
+  document.getElementById('s-rev').textContent=rev;
+  document.getElementById('s-pend').textContent=pend;
+  ['btn-newfile','btn-summary','btn-mobile'].forEach(id=>document.getElementById(id).style.display='inline-flex');
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  applyFilters();
+}
+
+/* ── FILTERS ────────────────────────────────────────── */
+function applyFilters(){
+  const q=document.getElementById('f-search').value.toLowerCase().trim();
+  const co=document.getElementById('f-company').value;
+  const df=document.getElementById('f-from').value;
+  const dt=document.getElementById('f-to').value;
+  let rows=allOrders;
+  if(activeStatus!=='all')rows=rows.filter(o=>(o['Status']||'')===activeStatus);
+  if(co)rows=rows.filter(o=>parseOwner(o['Owner - CreatedBy']).company===co);
+  if(selectedAgents.size>0)rows=rows.filter(o=>selectedAgents.has(parseOwner(o['Owner - CreatedBy']).agent));
+  if(df){var fp=df.split('-').map(Number);var from=new Date(Date.UTC(fp[0],fp[1]-1,fp[2],0));rows=rows.filter(o=>{var d=parseDate(o['Date']);return d&&d>=from;});}
+  if(dt){var tp=dt.split('-').map(Number);var to=new Date(Date.UTC(tp[0],tp[1]-1,tp[2],23,59,59,999));rows=rows.filter(o=>{var d=parseDate(o['Date']);return d&&d<=to;});}
+  if(q)rows=rows.filter(o=>['Name','Address','Ticket','Devices','Sl No.','Email','Owner - CreatedBy','Old IMEI','Notes'].some(k=>String(o[k]||'').toLowerCase().includes(q)));
+  const any=q||co||selectedAgents.size>0||df||dt||activeStatus!=='all';
+  document.getElementById('btn-clr').classList.toggle('on',!!any);
+  const scF=document.getElementById('sc-filtered');
+  if(any&&rows.length!==allOrders.length){document.getElementById('s-filtered').textContent=rows.length;scF.style.display='block';}else{scF.style.display='none';}
+  const rt=document.getElementById('res-txt');
+  rt.innerHTML=any?`Showing <strong>${rows.length}</strong> of <strong>${allOrders.length}</strong>`:`<strong>${allOrders.length}</strong> orders`;
+  renderTable(rows);
+}
+function clearFilters(){
+  document.getElementById('f-search').value='';
+  document.getElementById('f-company').value='';
+  document.getElementById('f-from').value='';
+  document.getElementById('f-to').value='';
+  selectedAgents=new Set();
+  document.querySelectorAll('.ms-item').forEach(el=>el.classList.remove('sel'));
+  updateMsBtn();
+  activeStatus='all';
+  document.querySelectorAll('.sp').forEach(s=>s.className='sp');
+  document.querySelector('.sp[data-s="all"]').classList.add('sa');
+  applyFilters();
+}
+document.getElementById('f-search').addEventListener('input',applyFilters);
+document.getElementById('f-company').addEventListener('change',applyFilters);
+document.getElementById('f-from').addEventListener('change',applyFilters);
+document.getElementById('f-to').addEventListener('change',applyFilters);
+document.querySelectorAll('.sp').forEach(btn=>btn.addEventListener('click',function(){
+  activeStatus=this.dataset.s;
+  document.querySelectorAll('.sp').forEach(s=>s.className='sp');
+  if(activeStatus==='all')this.classList.add('sa');
+  else if(activeStatus==='Reviewed')this.classList.add('sr');
+  else this.classList.add('sp2');
+  applyFilters();
+}));
+
+/* ── CHECKS ─────────────────────────────────────────── */
+function getCheck(id){return checks[id]||{qty:null,addr:null};}
+function setCheck(id,field,val){
+  if(!checks[id])checks[id]={qty:null,addr:null};
+  checks[id][field]=checks[id][field]===val?null:val;
+  refreshRow(id);
+}
+function refreshRow(id){
+  const tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  if(!tr)return;
+  const c=getCheck(id);
+  tr.classList.remove('ok','err');
+  if(c.qty==='ok'&&c.addr==='ok')tr.classList.add('ok');
+  else if(c.qty==='bad'||c.addr==='bad')tr.classList.add('err');
+  ['qty','addr'].forEach(f=>{
+    const v=c[f];
+    tr.querySelectorAll(`.ck-btn[data-f="${f}"]`).forEach(b=>{
+      b.classList.remove('active');
+      if((b.classList.contains('ok')&&v==='ok')||(b.classList.contains('bad')&&v==='bad'))b.classList.add('active');
+    });
+  });
+}
+
+/* ── RENDER ─────────────────────────────────────────── */
+
+/* ── NOTES TOOLTIP ── */
+function showTip(event,el){
+  var full=el.getAttribute('data-full');
+  if(!full)return;
+  var tip=document.getElementById('notes-tip');
+  tip.textContent=full;
+  tip.style.display='block';
+  positionTip(event);
+}
+function positionTip(event){
+  var tip=document.getElementById('notes-tip');
+  if(!tip||tip.style.display==='none')return;
+  var pw=tip.offsetWidth||340,ph=tip.offsetHeight||80;
+  var x=event.clientX+14,y=event.clientY+14;
+  if(x+pw>window.innerWidth-10)x=event.clientX-pw-10;
+  if(y+ph>window.innerHeight-10)y=event.clientY-ph-10;
+  tip.style.left=x+'px';
+  tip.style.top=y+'px';
+}
+function hideTip(){
+  var tip=document.getElementById('notes-tip');
+  if(tip)tip.style.display='none';
+}
+document.addEventListener('mousemove',function(e){
+  var tip=document.getElementById('notes-tip');
+  if(tip&&tip.style.display==='block')positionTip(e);
+});
+
+function renderTable(orders){
+  const tbody=document.getElementById('tbody'),empty=document.getElementById('empty-msg');
+  tbody.innerHTML='';
+  if(!orders.length){empty.style.display='block';return;}
+  empty.style.display='none';
+  orders.forEach(o=>{
+    const own=parseOwner(o['Owner - CreatedBy']);
+    const tn=ticketNum(o['Ticket']);
+    const zdUrl=tn?ZD+tn:null;
+    const devs=parseDevs(o['Devices']);
+    const status=o['Status']||'Pending';
+    const sc=status.toLowerCase()==='reviewed'?'sbr':'sbp';
+    const dp=(o['Date']||'').split(' ');
+    const notes=o['Notes']||o['Old IMEI']||'';
+    const id=rid(o);
+    const c=getCheck(id);
+    const tr=document.createElement('tr');
+    tr.dataset.id=id;
+    if(c.qty==='ok'&&c.addr==='ok')tr.classList.add('ok');
+    else if(c.qty==='bad'||c.addr==='bad')tr.classList.add('err');
+
+    // Notes HTML — hover tooltip, no expand/collapse
+    let nHtml='<span style="color:var(--t3);font-size:12px">—</span>';
+    if(notes){
+      const preview=notes.length>120?notes.slice(0,120)+'…':notes;
+      nHtml='<div class="notes-wrap" data-full="'+esc(notes)+'" onmouseenter="showTip(event,this)" onmouseleave="hideTip()">'
+        +'<div class="notes-short">'+esc(preview)+'</div>'
+        +'</div>';
+    }
+
+    tr.innerHTML=`
+      <td class="cn">${esc(o['Sl No.']||'—')}</td>
+      <td>${zdUrl
+        ?`<a href="${zdUrl}" target="_blank" rel="noopener" class="zd-link">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            #${esc(tn)}</a>`
+        :`<span style="font-size:12px;color:var(--t3)">${esc(o['Ticket']||'—')}</span>`
+      }</td>
+      <td><div class="date-d">${esc(dp[0]||'—')}</div>${dp.slice(1).join(' ')?`<div class="date-t">${esc(dp.slice(1).join(' '))}</div>`:''}</td>
+      <td><span class="co-badge">${esc(own.company)}</span><div class="ag-name">${esc(own.agent)}</div></td>
+      <td><span class="sbadge ${sc}"><span class="sdot"></span>${esc(status)}</span></td>
+      <td>
+        <div class="cust-name">${esc(o['Name']||'—')}</div>
+        ${o['Email']?`<div class="cust-email">${esc(o['Email'])}</div>`:''}
+        <div class="cust-addr">${esc(o['Address']||'—')}</div>
+      </td>
+      <td><div class="ck-btns">
+        <button class="ck-btn ok${c.addr==='ok'?' active':''}" data-f="addr" onclick="setCheck('${esc(id)}','addr','ok')">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Correct</button>
+        <button class="ck-btn bad${c.addr==='bad'?' active':''}" data-f="addr" onclick="setCheck('${esc(id)}','addr','bad')">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Wrong</button>
+      </div></td>
+      <td><div class="dev-list">${devs.length?devs.map(d=>`<span class="dev-chip">${esc(d.name)}${d.qty?`<span class="dq"> ×${d.qty}</span>`:''}</span>`).join(''):'<span style="color:var(--t3)">—</span>'}</div></td>
+      <td><div class="ck-btns">
+        <button class="ck-btn ok${c.qty==='ok'?' active':''}" data-f="qty" onclick="setCheck('${esc(id)}','qty','ok')">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Correct</button>
+        <button class="ck-btn bad${c.qty==='bad'?' active':''}" data-f="qty" onclick="setCheck('${esc(id)}','qty','bad')">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Wrong</button>
+      </div></td>
+      <td><div style="font-size:12.5px;color:var(--t2)">${esc(o['Ship']||'—')}</div></td>
+      <td>${nHtml}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── NOTES ──────────────────────────────────────────── */
+
+
+/* ── MOBILE VIEW ────────────────────────────────────── */
+function openMobileView(){
+  // Build self-contained mobile HTML and open in new tab
+  const theme=document.documentElement.getAttribute('data-theme')||'light';
+  const visibleIds=new Set([...document.querySelectorAll('#tbody tr')].map(tr=>tr.dataset.id));
+  const ordersMap={};allOrders.forEach(o=>ordersMap[rid(o)]=o);
+  const visOrders=[...visibleIds].map(id=>ordersMap[id]).filter(Boolean);
+  const rid_str=o=>((o['Sl No.']||'')+(o['Ticket']||'')+(o['Name']||'')).replace(/[^a-z0-9]/gi,'_');
+
+  const cards=visOrders.map(o=>{
+    const c=getCheck(rid(o));
+    const tn=ticketNum(o['Ticket']);
+    const devs=parseDevs(o['Devices']);
+    const notes=o['Notes']||o['Old IMEI']||'';
+    const status=o['Status']||'Pending';
+    const cardCls=c.qty==='ok'&&c.addr==='ok'?'ok':c.qty==='bad'||c.addr==='bad'?'err':'';
+    return `<div class="card ${cardCls}" id="mc-${rid(o).replace(/[^a-z0-9]/gi,'_')}">
+      <div class="card-head">
+        <div>
+          <div class="card-si">SI: ${esc(o['Sl No.']||'—')}</div>
+          ${tn?`<a href="${ZD+tn}" target="_blank" class="zd-link">#${esc(tn)}</a>`:''}
+        </div>
+        <span class="badge ${status.toLowerCase()==='reviewed'?'br':'bp'}"><span class="dot"></span>${esc(status)}</span>
+      </div>
+      <div class="card-name">${esc(o['Name']||'—')}</div>
+      ${o['Email']?`<div class="card-email">${esc(o['Email'])}</div>`:''}
+      <div class="card-section"><div class="card-lbl">Company / Agent</div><div class="card-val">${esc(parseOwner(o['Owner - CreatedBy']).company)} — ${esc(parseOwner(o['Owner - CreatedBy']).agent)}</div></div>
+      <div class="card-section"><div class="card-lbl">Address</div><div class="card-val">${esc(o['Address']||'—')}</div></div>
+      <div class="card-section"><div class="card-lbl">Devices</div><div class="card-val">${devs.map(d=>esc(d.name)+(d.qty?` ×${d.qty}`:'')).join(', ')||'—'}</div></div>
+      ${o['Ship']?`<div class="card-section"><div class="card-lbl">Ship Method</div><div class="card-val">${esc(o['Ship'])}</div></div>`:''}
+      ${notes?`<div class="card-section"><div class="card-lbl">Notes</div><div class="card-val">${esc(notes)}</div></div>`:''}
+      <div class="card-checks">
+        <div class="chk-row">
+          <span class="chk-lbl">Address Correct?</span>
+          <div class="chk-btns">
+            <button class="chk-btn ok${c.addr==='ok'?' active':''}" onclick="setCheck(this,'addr','ok')">✓ Yes</button>
+            <button class="chk-btn bad${c.addr==='bad'?' active':''}" onclick="setCheck(this,'addr','bad')">✗ Wrong</button>
+          </div>
+        </div>
+        <div class="chk-row">
+          <span class="chk-lbl">Qty Correct?</span>
+          <div class="chk-btns">
+            <button class="chk-btn ok${c.qty==='ok'?' active':''}" onclick="setCheck(this,'qty','ok')">✓ Yes</button>
+            <button class="chk-btn bad${c.qty==='bad'?' active':''}" onclick="setCheck(this,'qty','bad')">✗ Wrong</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const rev=allOrders.filter(o=>(o['Status']||'').toLowerCase()==='reviewed').length;
+  const pend=allOrders.filter(o=>(o['Status']||'').toLowerCase()==='pending').length;
+
+  const mHtml=`<!DOCTYPE html>
+<html lang="en" data-theme="${theme}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Shipping Checker — Mobile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Google Sans';src:local('Google Sans'),local('GoogleSans');font-weight:400 700;}
+:root{--f:'Google Sans','Nunito',system-ui,sans-serif;--bg:#f1f3f4;--sur:#fff;--sur2:#f8f9fa;--bd:#dadce0;--t1:#202124;--t2:#5f6368;--t3:#9aa0a6;--blue:#1a73e8;--blue-s:#e8f0fe;--green:#137333;--green-s:#e6f4ea;--red:#c5221f;--red-s:#fce8e6;--amber:#b06000;--amber-s:#fef7e0;--ok:#e6f4ea;--ok-b:#34a853;--err:#fce8e6;--err-b:#ea4335;}
+[data-theme=dark]{--bg:#1a1c1e;--sur:#28292c;--sur2:#303134;--bd:#3c3f43;--t1:#e8eaed;--t2:#9aa0a6;--t3:#5f6368;--blue:#8ab4f8;--blue-s:#1e3a5f;--green:#81c995;--green-s:#1e3a29;--red:#f28b82;--red-s:#3c1f1e;--amber:#fdd663;--amber-s:#3a2e00;--ok:#1e3a29;--ok-b:#81c995;--err:#3c1f1e;--err-b:#f28b82;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--f);background:var(--bg);color:var(--t1);font-size:14px;line-height:1.5;}
+.topbar{background:var(--sur);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.topbar h1{font-size:15px;font-weight:800;}
+.topbar-sub{font-size:10.5px;color:var(--t3);margin-top:1px;}
+.btn-theme{border:1px solid var(--bd);background:var(--sur2);border-radius:6px;padding:5px 11px;font-family:var(--f);font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;}
+.stats{display:flex;gap:8px;padding:12px 12px 0;flex-wrap:wrap;}
+.stat{flex:1;min-width:80px;background:var(--sur);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;}
+.stat-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:2px;}
+.stat-val{font-size:20px;font-weight:800;}
+.c-blue{color:#1a73e8;} .c-green{color:#137333;} .c-amber{color:#b06000;}
+[data-theme=dark] .c-green{color:#81c995;} [data-theme=dark] .c-amber{color:#fdd663;}
+.search-bar{margin:10px 12px 6px;display:flex;align-items:center;gap:7px;background:var(--sur);border:1px solid var(--bd);border-radius:9px;padding:8px 12px;}
+.search-bar input{border:none;background:transparent;font-family:var(--f);font-size:14px;color:var(--t1);outline:none;flex:1;}
+.search-bar input::placeholder{color:var(--t3);}
+.res-count{font-size:12px;color:var(--t2);padding:0 12px 6px;font-weight:500;}
+.res-count strong{color:var(--t1);}
+.card{background:var(--sur);border-radius:12px;margin:8px 12px;padding:14px;border:1px solid var(--bd);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+.card.ok{background:var(--ok);border-left:4px solid var(--ok-b);}
+.card.err{background:var(--err);border-left:4px solid var(--err-b);}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.card-si{font-size:11px;color:var(--t3);font-family:'Courier New',monospace;}
+.zd-link{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--blue-s);border:1px solid rgba(26,115,232,.25);border-radius:5px;font-size:12px;font-weight:700;color:var(--blue);text-decoration:none;margin-top:2px;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700;}
+.br{background:var(--green-s);border:1px solid rgba(19,115,51,.2);color:var(--green);}
+.bp{background:var(--amber-s);border:1px solid rgba(176,96,0,.2);color:var(--amber);}
+[data-theme=dark] .br{color:var(--green);} [data-theme=dark] .bp{color:var(--amber);}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.card-name{font-size:14.5px;font-weight:800;color:var(--t1);margin-bottom:3px;}
+.card-email{font-size:11.5px;color:var(--t3);margin-bottom:7px;}
+.card-section{margin-bottom:7px;}
+.card-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:2px;}
+.card-val{font-size:13px;color:var(--t2);line-height:1.5;}
+.card-checks{margin-top:11px;padding-top:11px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:9px;}
+.chk-row{display:flex;justify-content:space-between;align-items:center;}
+.chk-lbl{font-size:13px;font-weight:700;color:var(--t2);}
+.chk-btns{display:flex;gap:5px;}
+.chk-btn{padding:5px 13px;border-radius:6px;font-family:var(--f);font-size:12.5px;font-weight:700;border:1px solid var(--bd);background:var(--sur2);color:var(--t2);cursor:pointer;transition:all .13s;}
+.chk-btn.ok{background:var(--green-s);border-color:rgba(19,115,51,.3);color:var(--green);}
+.chk-btn.bad{background:var(--red-s);border-color:rgba(197,34,31,.3);color:var(--red);}
+.chk-btn.active{outline:2px solid currentColor;outline-offset:1px;}
+.empty{text-align:center;padding:52px 20px;color:var(--t3);font-size:14px;}
+.pb{height:40px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div>
+    <div class="topbar h1" style="font-size:15px;font-weight:800">Shipping Checker</div>
+    <div class="topbar-sub">Mobile View — Designed by Sayan Ghosh</div>
+  </div>
+  <button class="btn-theme" onclick="toggleTheme()">☀️ / 🌙</button>
+</div>
+<div class="stats">
+  <div class="stat"><div class="stat-lbl">Total</div><div class="stat-val c-blue">${allOrders.length}</div></div>
+  <div class="stat"><div class="stat-lbl">Reviewed</div><div class="stat-val c-green">${rev}</div></div>
+  <div class="stat"><div class="stat-lbl">Pending</div><div class="stat-val c-amber">${pend}</div></div>
+  <div class="stat"><div class="stat-lbl">Showing</div><div class="stat-val c-blue">${visOrders.length}</div></div>
+</div>
+<div class="search-bar">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <input type="text" id="m-search" placeholder="Search orders…" oninput="filterCards(this.value)">
+</div>
+<div class="res-count" id="m-res">${visOrders.length > 0 ? `Showing <strong>${visOrders.length}</strong> orders` : ''}</div>
+<div id="m-cards">${cards||'<div class="empty">No orders to display.</div>'}</div>
+<div class="pb"></div>
+<script>
+var allChecks=${JSON.stringify(checks)};
+var allCards=${JSON.stringify(visOrders.map(o=>({id:rid_str(o),name:o['Name']||'',addr:o['Address']||'',ticket:o['Ticket']||'',devices:o['Devices']||'',notes:o['Notes']||o['Old IMEI']||''}))).replace(/</g,'\\x3c')};
+function rid_str(o){return((o['Sl No.']||'')+(o['Ticket']||'')+(o['Name']||'')).replace(/[^a-z0-9]/gi,'_');}
+function setCheck(btn,field,val){
+  var card=btn.closest('.card'),id=card.id.replace('mc-','');
+  if(!allChecks[id])allChecks[id]={qty:null,addr:null};
+  allChecks[id][field]=allChecks[id][field]===val?null:val;
+  var btns=card.querySelectorAll('.chk-btn[onclick*="'+field+'"]');
+  btns.forEach(function(b){b.classList.remove('active');});
+  var cur=allChecks[id][field];
+  if(cur)btns.forEach(function(b){if((b.classList.contains('ok')&&cur==='ok')||(b.classList.contains('bad')&&cur==='bad'))b.classList.add('active');});
+  var c=allChecks[id];
+  card.classList.remove('ok','err');
+  if(c.qty==='ok'&&c.addr==='ok')card.classList.add('ok');
+  else if(c.qty==='bad'||c.addr==='bad')card.classList.add('err');
+}
+function filterCards(q){
+  q=q.toLowerCase().trim();
+  var count=0;
+  document.querySelectorAll('.card').forEach(function(card){
+    var id=card.id.replace('mc-','');
+    var info=allCards.find(function(x){return x.id===id;})||{};
+    var show=!q||[info.name,info.addr,info.ticket,info.devices,info.notes].some(function(s){return (s||'').toLowerCase().includes(q);});
+    card.style.display=show?'':'none';
+    if(show)count++;
+  });
+  document.getElementById('m-res').innerHTML=q?'Showing <strong>'+count+'</strong> of <strong>${visOrders.length}</strong>':'Showing <strong>${visOrders.length}</strong> orders';
+}
+function toggleTheme(){
+  var el=document.documentElement;
+  var t=el.getAttribute('data-theme')==='dark'?'light':'dark';
+  el.setAttribute('data-theme',t);
+}
+<\/script>
+</body>
+</html>`;
+
+  const blob=new Blob([mHtml],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  window.open(url,'_blank');
+}
+
+/* ── HELPERS ────────────────────────────────────────── */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ── SUMMARY ────────────────────────────────────────── */
+function openSummary(){buildSummary();document.getElementById('modal-over').classList.add('open');}
+function closeSummary(){document.getElementById('modal-over').classList.remove('open');}
+
+function buildSummary(){
+  const visIds=new Set([...document.querySelectorAll('#tbody tr')].map(tr=>tr.dataset.id));
+  const filtered=visIds.size;
+  const correct=[],wrong=[],unchecked=[];
+  allOrders.forEach(o=>{
+    const id=rid(o);const c=getCheck(id);
+    if(!visIds.has(id))return;
+    if(c.qty===null&&c.addr===null){unchecked.push(o);return;}
+    if(c.qty==='ok'&&c.addr==='ok')correct.push(o);
+    else wrong.push({o,c});
+  });
+  _sd={correct,wrong,unchecked,filtered,total:allOrders.length};
+
+  const statsHtml=`
+    <div class="sum-title-row">
+      <h3>Shipping Order Cross Check Summary</h3>
+      <button class="sect-copy-btn" onclick="copySect('stats')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Stats
+      </button>
+    </div>
+    <div class="sum-stats">
+      <div class="ss"><div class="ss-lbl">Orders to be Reviewed</div><div class="ss-val c-blue">${filtered}</div></div>
+      <div class="ss"><div class="ss-lbl">Orders Checked</div><div class="ss-val c-blue">${correct.length+wrong.length}</div></div>
+      <div class="ss"><div class="ss-lbl">Needs Attention</div><div class="ss-val" style="color:var(--red)">${wrong.length}</div></div>
+      <div class="ss"><div class="ss-lbl">Correctly Added</div><div class="ss-val c-green">${correct.length}</div></div>
+      <div class="ss"><div class="ss-lbl">Not Checked</div><div class="ss-val c-amber">${unchecked.length}</div></div>
+    </div>`;
+
+  function item(o,cls,flag=''){
+    const tn=ticketNum(o['Ticket']);
+    const devStr=parseDevs(o['Devices']).map(d=>d.name+(d.qty?` ×${d.qty}`:'')).join(', ')||'—';
+    return `<div class="sum-item ${cls}">
+      <div class="si-row">
+        <span class="si-tag">SI: ${esc(o['Sl No.']||'—')}</span>
+        ${tn?`<span class="si-tag">Ticket: #${esc(tn)}</span>`:''}
+        <span class="si-name">${esc(o['Name']||'—')}</span>
+      </div>
+      <div class="si-addr"><strong>Address:</strong> ${esc(o['Address']||'—')}</div>
+      <div class="si-devs"><strong>Devices:</strong> ${esc(devStr)}</div>
+      ${flag}
+    </div>`;
+  }
+
+  const sErr=wrong.length?`<div class="sum-sect">
+    <div class="sum-sect-head">
+      <h3 class="err-h">✗ Needs Attention (${wrong.length})</h3>
+      <button class="sect-copy-btn" onclick="copySect('attention')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+    </div>
+    ${wrong.map(({o,c})=>{const f=[];if(c.qty==='bad')f.push('Quantity incorrect');if(c.addr==='bad')f.push('Address incorrect');return item(o,'err-i',f.length?`<div class="si-flag">⚠ ${f.join(' · ')}</div>`:'');}).join('')}
+  </div>`:'';
+
+  const sOk=correct.length?`<div class="sum-sect">
+    <div class="sum-sect-head">
+      <h3 class="ok-h">✓ Correctly Added (${correct.length})</h3>
+      <button class="sect-copy-btn" onclick="copySect('correct')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+    </div>
+    ${correct.map(o=>item(o,'ok-i')).join('')}
+  </div>`:'';
+
+  const sUnc=unchecked.length?`<div class="sum-sect">
+    <div class="sum-sect-head">
+      <h3 class="neu-h">○ Not Yet Checked (${unchecked.length})</h3>
+      <button class="sect-copy-btn" onclick="copySect('unchecked')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+    </div>
+    ${unchecked.length?unchecked.map(o=>item(o,'neu-i')).join(''):'<div class="sum-none">All orders have been checked.</div>'}
+  </div>`:'';
+
+  document.getElementById('modal-body').innerHTML=statsHtml+sErr+sOk+sUnc;
+}
+
+/* ── COPY ───────────────────────────────────────────── */
+function oLine(o,c){
+  const tn=ticketNum(o['Ticket']);
+  const devs=parseDevs(o['Devices']).map(d=>d.name+(d.qty?` ×${d.qty}`:'')).join(', ')||'—';
+  let s=`  SI: ${o['Sl No.']||'—'} | Ticket: ${tn?'#'+tn:'—'}\n`;
+  s+=`  Customer : ${o['Name']||'—'}\n`;
+  s+=`  Address  : ${o['Address']||'—'}\n`;
+  s+=`  Devices  : ${devs}\n`;
+  if(c){const f=[];if(c.qty==='bad')f.push('Quantity incorrect');if(c.addr==='bad')f.push('Address incorrect');if(f.length)s+=`  ⚠ Issues : ${f.join(', ')}\n`;}
+  return s;
+}
+function copySect(sect){
+  if(!_sd)return;
+  const d=_sd,L='─'.repeat(48);
+  let txt='';
+  if(sect==='summary'||sect==='stats'){
+    txt=`SHIPPING ORDER CROSS CHECK SUMMARY\n${L}\n\n`;
+    txt+=`Orders to be Reviewed: ${d.filtered}\n`;
+    txt+=`Orders Checked       : ${d.correct.length+d.wrong.length}\n`;
+    txt+=`Needs Attention      : ${d.wrong.length}\n`;
+    txt+=`Correctly Added      : ${d.correct.length}\n`;
+    txt+=`Not Checked          : ${d.unchecked.length}\n`;
+    if(sect==='summary'){
+      if(d.wrong.length){txt+=`\n${L}\nNEEDS ATTENTION (${d.wrong.length})\n${L}\n`;d.wrong.forEach(({o,c})=>{txt+=oLine(o,c)+'\n';});}
+      if(d.correct.length){txt+=`${L}\nCORRECTLY ADDED (${d.correct.length})\n${L}\n`;d.correct.forEach(o=>{txt+=oLine(o,null)+'\n';});}
+      if(d.unchecked.length){txt+=`${L}\nNOT YET CHECKED (${d.unchecked.length})\n${L}\n`;d.unchecked.forEach(o=>{txt+=oLine(o,null)+'\n';});}
+    }
+  }else if(sect==='attention'){txt=`NEEDS ATTENTION (${d.wrong.length})\n${L}\n`;d.wrong.forEach(({o,c})=>{txt+=oLine(o,c)+'\n';});}
+  else if(sect==='correct'){txt=`CORRECTLY ADDED (${d.correct.length})\n${L}\n`;d.correct.forEach(o=>{txt+=oLine(o,null)+'\n';});}
+  else if(sect==='unchecked'){txt=`NOT YET CHECKED (${d.unchecked.length})\n${L}\n`;d.unchecked.forEach(o=>{txt+=oLine(o,null)+'\n';});}
+
+  navigator.clipboard.writeText(txt).then(()=>{
+    let btn=null;
+    if(sect==='summary'){btn=document.getElementById('btn-copy-all');}
+    else{document.querySelectorAll('.sect-copy-btn').forEach(b=>{if((b.getAttribute('onclick')||'').includes(`'${sect}'`))btn=b;});}
+    if(!btn)return;
+    const orig=btn.innerHTML;btn.classList.add('copied');btn.textContent='✓ Copied!';
+    setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML=orig;},2000);
+  }).catch(()=>alert('Could not copy. Please select manually.'));
+}
+
+/* ── RESET ──────────────────────────────────────────── */
+function resetTool(){
+  allOrders=[];checks={};_sd=null;selectedAgents=new Set();activeStatus='all';
+  fi.value='';
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('upload-screen').style.display='flex';
+  ['btn-newfile','btn-summary','btn-mobile'].forEach(id=>document.getElementById(id).style.display='none');
+  clearFilters();
+}
+</script>
+
+<div class="notes-tooltip" id="notes-tip"></div>
+</body>
+</html>
